@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twin Town — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    background: radial-gradient(circle at 18px 18px, rgba(255,255,255,.13) 2px, transparent 2.5px),
+      linear-gradient(135deg, #10233F, #17365F 55%, #10233F);
+    background-size: 36px 36px, 100% 100%;
+    color: #17233B; padding: 14px; overflow-x: hidden;
+  }
+  .wrap {
+    max-width: 1340px; margin: 0 auto; background: #FFF8E8;
+    border: 5px solid #17233B; border-radius: 26px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.42), inset 0 0 0 4px #FFC928;
+    padding: 14px 18px 12px; position: relative;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    background: linear-gradient(90deg, #FF4D5E, #FF7A59 52%, #FFC928);
+    border: 4px solid #17233B; border-radius: 18px; padding: 10px 18px; color: #fff;
+    box-shadow: 0 7px 0 #17233B;
+  }
+  h1 { font-size: 44px; line-height: 1.05; letter-spacing: .5px;
+    text-shadow: 3px 3px 0 #17233B; white-space: nowrap; }
+  .sub { text-align: right; font-weight: 900; }
+  .sub .en { font-size: 16px; letter-spacing: 2px; text-shadow: 2px 2px 0 #17233B; }
+  .sub .meta { display: inline-block; margin-top: 6px; background: #17233B; color: #FFC928;
+    border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .status { display: grid; grid-template-columns: 1.7fr 1fr 1.1fr 1fr 1fr 1fr 1.2fr;
+    gap: 9px; margin: 13px 0 10px; }
+  .stat { background: #fff; border: 3px solid #17233B; border-radius: 14px;
+    padding: 6px 8px; text-align: center; box-shadow: 0 4px 0 #17233B; }
+  .stat small { display: block; font-size: 12px; font-weight: 800; color: #60708C; }
+  .stat strong { font-size: 23px; line-height: 1.15; }
+  .stat.level strong { font-size: 20px; color: #1E88E5; }
+  .stat.remain { background: #FFC928; }
+  .stat.remain strong { font-size: 27px; color: #B71C1C; }
+  .stat.time strong { font-size: 30px; color: #FF4D5E; font-variant-numeric: tabular-nums; }
+  .stat.score strong { color: #7C4DFF; }
+  .bar { height: 13px; background: #E7EDF7; border: 3px solid #17233B;
+    border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+  #totalProgress { height: 100%; width: 0%;
+    background: repeating-linear-gradient(45deg, #20B997 0 16px, #00C853 16px 32px);
+    transition: width .35s ease; }
+  .boards { display: grid; grid-template-columns: 1fr 50px 1fr; align-items: center; gap: 9px; }
+  .panel { background: #17233B; border: 4px solid #17233B; border-radius: 18px;
+    overflow: hidden; box-shadow: 0 9px 0 rgba(23,35,59,.28); }
+  .panelHead { display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 12px; color: #fff; font-weight: 900; font-size: 17px; }
+  .panelHead.left { background: #1E88E5; }
+  .panelHead.right { background: #7C4DFF; }
+  .panelHead span:last-child { background: rgba(255,255,255,.18);
+    border: 2px solid rgba(255,255,255,.75); border-radius: 999px;
+    padding: 1px 10px; font-size: 13px; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 640/520;
+    background: #BDEBFF; cursor: crosshair; outline: none; }
+  canvas:focus-visible { box-shadow: inset 0 0 0 5px #FFC928; }
+  .vs { width: 50px; height: 50px; border-radius: 50%; background: #FF4D5E; color: #fff;
+    border: 4px solid #17233B; display: grid; place-items: center; font-size: 18px;
+    font-weight: 900; box-shadow: 0 5px 0 #17233B; transform: rotate(-6deg); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 12px; }
+  button { font: inherit; font-weight: 900; border: 3px solid #17233B; border-radius: 999px;
+    padding: 9px 17px; cursor: pointer; box-shadow: 0 5px 0 #17233B; background: #fff; color: #17233B; }
+  button:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #17233B; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible { outline: 4px solid #FFC928; outline-offset: 2px; }
+  #hintBtn { background: #FFC928; }
+  #pauseBtn { background: #BDEBFF; }
+  #restartBtn { background: #FFD1D6; }
+  #nextBtn { background: #20B997; color: #fff; }
+  .keys { margin-left: auto; font-size: 13px; font-weight: 800; color: #40516E;
+    background: #EEF4FF; border: 2px dashed #8AA6CC; border-radius: 12px; padding: 7px 10px; }
+  .bottom { display: flex; align-items: center; gap: 15px; margin-top: 11px; background: #fff;
+    border: 3px solid #17233B; border-radius: 15px; padding: 8px 13px; box-shadow: 0 4px 0 #17233B; }
+  .dots { display: flex; gap: 7px; }
+  .dot { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #17233B;
+    background: #E7EDF7; display: grid; place-items: center; font-size: 12px;
+    font-weight: 900; color: #60708C; }
+  .dot.found { background: #00C853; color: #fff; }
+  #feedback { font-size: 18px; font-weight: 900; color: #1E5B99; }
+  .overlay { position: absolute; inset: 0; display: none; align-items: center;
+    justify-content: center; background: rgba(16,35,63,.58); border-radius: 22px;
+    z-index: 10; padding: 22px; }
+  .overlay.show { display: flex; }
+  .modal { width: min(600px, 92%); background: #FFF8E8; border: 5px solid #17233B;
+    border-radius: 24px; box-shadow: 0 12px 0 #17233B; text-align: center; padding: 26px 32px; }
+  .modal .badge { font-size: 54px; line-height: 1; }
+  .modal h2 { font-size: 44px; margin: 6px 0; color: #FF4D5E; text-shadow: 2px 2px 0 #FFC928; }
+  .modal p { font-size: 18px; font-weight: 800; line-height: 1.6; }
+  .modal .stars { font-size: 36px; letter-spacing: 6px; color: #FFB300; margin: 6px 0; }
+  .modal .actions { display: flex; justify-content: center; gap: 11px; flex-wrap: wrap; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Twin Town: Spot the Difference</h1>
+    <div class="sub">
+      <div class="en">TWIN TOWN SPOT-THE-DIFFERENCE</div>
+      <span class="meta">3 levels · 7 differences each · 21 in all</span>
+    </div>
+  </header>
+  <section class="status">
+    <div class="stat level"><small>Level</small><strong id="levelText">1/3</strong></div>
+    <div class="stat"><small>Found</small><strong id="foundText">0/7</strong></div>
+    <div class="stat remain"><small>Remaining</small><strong id="remainText">7 left</strong></div>
+    <div class="stat time"><small>Time left</small><strong id="timeText">02:00</strong></div>
+    <div class="stat score"><small>Score</small><strong id="scoreText">0</strong></div>
+    <div class="stat"><small>Mistakes</small><strong id="errorText">0</strong></div>
+    <div class="stat"><small>Combo / Accuracy</small><strong id="comboText">0 · 100%</strong></div>
+  </section>
+  <div class="bar"><div id="totalProgress"></div></div>
+  <section class="boards">
+    <div class="panel">
+      <div class="panelHead left"><span>Picture A</span><span id="leftHead"></span></div>
+      <canvas id="leftCanvas" width="640" height="520" tabindex="0"></canvas>
+    </div>
+    <div class="vs">VS</div>
+    <div class="panel">
+      <div class="panelHead right"><span>Picture B</span><span id="rightHead"></span></div>
+      <canvas id="rightCanvas" width="640" height="520" tabindex="0"></canvas>
+    </div>
+  </section>
+  <section class="controls">
+    <button id="hintBtn" type="button">Hint (3 left)</button>
+    <button id="pauseBtn" type="button">Pause</button>
+    <button id="restartBtn" type="button">Restart level</button>
+    <button id="nextBtn" type="button" disabled>Next level</button>
+    <button id="soundBtn" type="button">Sound: on</button>
+    <div class="keys">Keys: H hint · R restart · P/Space pause · N next · M sound · 1/2/3 level · Arrows + Enter</div>
+  </section>
+  <section class="bottom">
+    <div class="dots" id="dots"></div>
+    <div id="feedback">Compare the two pictures and click a difference on either side!</div>
+  </section>
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="badge" id="modalBadge">★</div>
+      <h2 id="modalTitle">Level complete!</h2>
+      <div class="stars" id="modalStars">★★★</div>
+      <p id="modalText"></p>
+      <div class="actions" id="modalActions"></div>
+    </div>
+  </div>
+</main>
+<script>
+"use strict";
+/* Twin Town — a spot-the-difference game. Three hand-drawn canvas scenes,
+   seven real differences per level, timer, hints, combo scoring, keyboard
+   crosshair and screenshot states (?shot=play|level2|level3|win|fail). */
+const LEVELS = [
+  { name: "Rainbow Town Corner", diffs: [
+    { x: 512, y: 105, label: "clock hands" }, { x: 128, y: 100, label: "chimney smoke" },
+    { x: 318, y: 238, label: "bakery sign" }, { x: 70, y: 325, label: "street lamp" },
+    { x: 214, y: 420, label: "bicycle basket" }, { x: 420, y: 452, label: "cat collar" },
+    { x: 548, y: 360, label: "umbrella stripes" } ] },
+  { name: "Lighthouse Beach Day", diffs: [
+    { x: 96, y: 100, label: "lighthouse lamp" }, { x: 462, y: 195, label: "sail stripes" },
+    { x: 548, y: 78, label: "missing seagull" }, { x: 238, y: 352, label: "beach umbrella" },
+    { x: 356, y: 430, label: "life ring" }, { x: 522, y: 455, label: "crab claws" },
+    { x: 128, y: 400, label: "ice-cream scoop" } ] },
+  { name: "Magic Forest Cottage", diffs: [
+    { x: 548, y: 78, label: "moon shape" }, { x: 320, y: 246, label: "round window" },
+    { x: 104, y: 168, label: "owl eyes" }, { x: 448, y: 415, label: "rabbit ear" },
+    { x: 118, y: 452, label: "pumpkin face" }, { x: 430, y: 300, label: "lantern colour" },
+    { x: 238, y: 455, label: "pond frog" } ] }
+];
+const W = 640, H = 520, HIT_R = 36, LEVEL_TIME = 120;
+const $ = id => document.getElementById(id);
+const leftCanvas = $("leftCanvas"), rightCanvas = $("rightCanvas");
+const lctx = leftCanvas.getContext("2d"), rctx = rightCanvas.getContext("2d");
+let state, timerId = null, audioCtx = null;
+
+function newState() {
+  return { levelIndex: 0, found: new Set(), timeLeft: LEVEL_TIME, levelElapsed: 0,
+    score: 0, levelStartScore: 0, errors: 0, levelErrors: 0, hintsLeft: 3, levelHints: 0,
+    combo: 0, clicks: 0, correct: 0, totalElapsed: 0, paused: false, finished: false,
+    failed: false, levelDone: false, sound: true, hintIndex: -1, hintUntil: 0,
+    wrongMarks: [], floaters: [], crosshair: { side: "left", x: 320, y: 260, visible: false } };
+}
+function startGameAt(idx) {
+  const sound = state ? state.sound : true;
+  state = newState(); state.levelIndex = idx; state.sound = sound;
+  hideOverlay(); setFeedback("Compare the two pictures and click a difference on either side!");
+  updateUI(); drawAll(); startTimer();
+}
+function resetLevel(keep) {
+  const idx = state.levelIndex, s = state;
+  state = newState(); state.levelIndex = idx; state.sound = s.sound;
+  if (keep) { state.score = s.levelStartScore; state.levelStartScore = s.levelStartScore;
+    state.errors = s.errors; state.clicks = s.clicks; state.correct = s.correct;
+    state.totalElapsed = s.totalElapsed; }
+  hideOverlay(); setFeedback("Level restarted — find all 7 differences!");
+  updateUI(); drawAll(); startTimer();
+}
+function nextLevel() {
+  if (state.levelIndex >= 2) return;
+  const s = state, idx = s.levelIndex + 1;
+  state = newState(); state.levelIndex = idx; state.sound = s.sound;
+  state.score = s.score; state.levelStartScore = s.score; state.errors = s.errors;
+  state.clicks = s.clicks; state.correct = s.correct; state.totalElapsed = s.totalElapsed;
+  hideOverlay(); setFeedback("Level " + (idx + 1) + ": " + LEVELS[idx].name + " — find 7 differences!");
+  updateUI(); drawAll(); startTimer();
+}
+function startTimer() {
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    if (!state || state.paused || state.finished || state.failed || state.levelDone) return;
+    state.timeLeft -= 1; state.levelElapsed += 1; state.totalElapsed += 1;
+    if (state.timeLeft <= 0) { state.timeLeft = 0; failLevel(); }
+    updateUI(); drawAll();
+  }, 1000);
+}
+function beep(freq, dur, type) {
+  if (!state.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* silent without audio */ }
+}
+const fmt = s => String(Math.floor(Math.max(0, s) / 60)).padStart(2, "0") + ":" +
+  String(Math.max(0, s) % 60).padStart(2, "0");
+const accuracy = () => state.clicks ? Math.round(state.correct / state.clicks * 100) : 100;
+function setFeedback(t) { $("feedback").textContent = t; }
+function updateUI() {
+  const level = LEVELS[state.levelIndex], found = state.found.size, remain = 7 - found;
+  $("levelText").textContent = (state.levelIndex + 1) + "/3 · " + level.name;
+  $("foundText").textContent = found + "/7";
+  $("remainText").textContent = remain + " left";
+  $("timeText").textContent = fmt(state.timeLeft);
+  $("timeText").style.color = state.timeLeft <= 15 ? "#B71C1C" : "#FF4D5E";
+  $("scoreText").textContent = state.score;
+  $("errorText").textContent = state.errors;
+  $("comboText").textContent = state.combo + " · " + accuracy() + "%";
+  $("totalProgress").style.width = ((state.levelIndex * 7 + found) / 21 * 100) + "%";
+  $("leftHead").textContent = level.name + " · " + remain + " left";
+  $("rightHead").textContent = level.name + " · " + remain + " left";
+  $("hintBtn").textContent = "Hint (" + state.hintsLeft + " left)";
+  $("hintBtn").disabled = state.hintsLeft <= 0 || state.paused || state.finished || state.failed || state.levelDone;
+  $("pauseBtn").textContent = state.paused ? "Resume" : "Pause";
+  $("nextBtn").disabled = !state.levelDone || state.levelIndex >= 2;
+  $("soundBtn").textContent = "Sound: " + (state.sound ? "on" : "off");
+  $("dots").innerHTML = "";
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement("div");
+    d.className = "dot" + (state.found.has(i) ? " found" : "");
+    d.textContent = state.found.has(i) ? "✓" : String(i + 1);
+    $("dots").appendChild(d);
+  }
+}
+/* ---- canvas helpers ---- */
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function circ(c, x, y, r, fill, stroke, lw) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 3; c.stroke(); } }
+function ell(c, x, y, rx, ry, fill, stroke, lw) { c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 3; c.stroke(); } }
+function line(c, x1, y1, x2, y2, color, lw) { c.beginPath(); c.moveTo(x1, y1);
+  c.lineTo(x2, y2); c.strokeStyle = color; c.lineWidth = lw || 3;
+  c.lineCap = "round"; c.stroke(); }
+function poly(c, pts, fill, stroke, lw) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+  c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 3; c.lineJoin = "round"; c.stroke(); } }
+function cloud(c, x, y, s) { c.fillStyle = "#FFFFFF";
+  [[0,0,26],[24,4,20],[-24,5,19],[8,-10,20]].forEach(p => {
+    c.beginPath(); c.arc(x + p[0] * s, y + p[1] * s, p[2] * s, 0, Math.PI * 2); c.fill(); });
+  rr(c, x - 38 * s, y - 2 * s, 78 * s, 20 * s, 10 * s); c.fill(); }
+function tree(c, x, y, s) { c.fillStyle = "#7A4A21"; rr(c, x - 6 * s, y, 12 * s, 48 * s, 5 * s); c.fill();
+  circ(c, x, y - 28 * s, 34 * s, "#2EAF5F", "#176B38", 3);
+  circ(c, x - 26 * s, y - 8 * s, 24 * s, "#43C96F", "#176B38", 3);
+  circ(c, x + 26 * s, y - 8 * s, 24 * s, "#25A653", "#176B38", 3);
+  circ(c, x - 12 * s, y - 34 * s, 5 * s, "#FF4D5E");
+  circ(c, x + 15 * s, y - 18 * s, 5 * s, "#FFC928"); }
+function flower(c, x, y, petal) { for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2; circ(c, x + Math.cos(a) * 7, y + Math.sin(a) * 7, 6, petal); }
+  circ(c, x, y, 5, "#FFC928"); }
+function winBox(c, x, y, w, h, lit) { rr(c, x, y, w, h, 5);
+  c.fillStyle = lit ? "#FFE082" : "#BDEBFF"; c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 3; c.stroke();
+  line(c, x + w / 2, y, x + w / 2, y + h, "#17233B", 2);
+  line(c, x, y + h / 2, x + w, y + h / 2, "#17233B", 2); }
+function sun(c, x, y) { circ(c, x, y, 30, "#FFD93B", "#E8A100", 4);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2;
+    line(c, x + Math.cos(a) * 39, y + Math.sin(a) * 39,
+      x + Math.cos(a) * 51, y + Math.sin(a) * 51, "#FFB300", 5); } }
+
+/* ---- level 1: Rainbow Town Corner ---- */
+function drawTown(c, R) {
+  const sky = c.createLinearGradient(0, 0, 0, 340);
+  sky.addColorStop(0, "#5EC8FF"); sky.addColorStop(1, "#D8F6FF");
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  sun(c, 566, 58); cloud(c, 105, 58, .9); cloud(c, 330, 42, .7); cloud(c, 452, 84, .6);
+  poly(c, [[0,255],[95,165],[185,255]], "#8ED6A5");
+  poly(c, [[120,255],[245,145],[370,255]], "#6FC98E");
+  poly(c, [[400,255],[520,160],[640,255]], "#8ED6A5");
+  c.fillStyle = "#FFF3D6"; rr(c, 52, 205, 150, 150, 8); c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 4; c.stroke();
+  poly(c, [[38,212],[127,132],[216,212]], "#FF4D5E", "#17233B", 4);
+  c.fillStyle = "#8D5A3B"; c.fillRect(116, 112, 24, 42); c.strokeRect(116, 112, 24, 42);
+  if (!R) { circ(c, 128, 96, 13, "rgba(255,255,255,.92)");
+    circ(c, 141, 77, 17, "rgba(255,255,255,.85)"); circ(c, 157, 57, 21, "rgba(255,255,255,.75)"); }
+  winBox(c, 72, 238, 42, 42, true); winBox(c, 142, 238, 42, 42, false);
+  c.fillStyle = "#7C4DFF"; rr(c, 106, 300, 42, 55, 7); c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 3; c.stroke(); circ(c, 139, 330, 4, "#FFC928");
+  c.fillStyle = "#FFE0EC"; rr(c, 238, 218, 160, 137, 8); c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 4; c.stroke();
+  poly(c, [[226,224],[318,158],[410,224]], "#1E88E5", "#17233B", 4);
+  rr(c, 262, 205, 112, 58, 14); c.fillStyle = "#FFF8E8"; c.fill();
+  c.strokeStyle = "#17233B"; c.stroke();
+  ell(c, 318, 238, 34, 19, R ? "#7C4DFF" : "#E89B3C", "#17233B", 3);
+  line(c, 296, 228, 306, 244, "#FFF3D6", 5); line(c, 316, 224, 326, 242, "#FFF3D6", 5);
+  line(c, 336, 228, 344, 242, "#FFF3D6", 5);
+  winBox(c, 258, 282, 48, 48, true);
+  c.fillStyle = "#20B997"; rr(c, 330, 282, 46, 73, 7); c.fill();
+  c.strokeStyle = "#17233B"; c.stroke();
+  c.fillStyle = "#FFE9A8"; rr(c, 468, 150, 88, 205, 8); c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 4; c.stroke();
+  poly(c, [[456,156],[512,82],[568,156]], "#7C4DFF", "#17233B", 4);
+  circ(c, 512, 105, 34, "#FFFFFF", "#17233B", 5);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2;
+    circ(c, 512 + Math.cos(a) * 26, 105 + Math.sin(a) * 26, 2.5, "#17233B"); }
+  if (!R) { line(c, 512, 105, 512, 82, "#17233B", 5); line(c, 512, 105, 531, 114, "#FF4D5E", 5); }
+  else { line(c, 512, 105, 493, 118, "#17233B", 5); line(c, 512, 105, 536, 105, "#FF4D5E", 5); }
+  circ(c, 512, 105, 5, "#17233B");
+  winBox(c, 490, 178, 44, 54, true);
+  c.fillStyle = "#FF4D5E"; rr(c, 490, 286, 44, 69, 18); c.fill();
+  c.strokeStyle = "#17233B"; c.stroke();
+  c.fillStyle = "#69C46A"; c.fillRect(0, 355, W, 34);
+  c.fillStyle = "#46536B"; c.fillRect(0, 389, W, 131);
+  for (let i = 0; i < 6; i++)
+    poly(c, [[42+i*38,470],[68+i*38,470],[60+i*38,512],[28+i*38,512]], "rgba(255,255,255,.88)");
+  c.fillStyle = "#FFC928";
+  for (let x = 285; x < 640; x += 58) c.fillRect(x, 438, 34, 8);
+  tree(c, 28, 330, .82); tree(c, 428, 330, .9); tree(c, 606, 338, .78);
+  line(c, 62, 392, 62, 306, "#17233B", 7); line(c, 62, 306, 92, 306, "#17233B", 6);
+  if (!R) circ(c, 84, 322, 36, "rgba(255,220,80,.35)");
+  circ(c, 96, 318, 15, R ? "#9FB2C8" : "#FFE45C", "#17233B", 4);
+  circ(c, 168, 462, 30, null, "#17233B", 6); circ(c, 258, 462, 30, null, "#17233B", 6);
+  line(c, 168, 462, 205, 414, "#FF4D5E", 7); line(c, 205, 414, 258, 462, "#FF4D5E", 7);
+  line(c, 205, 414, 214, 462, "#FF4D5E", 6); line(c, 214, 462, 168, 462, "#FF4D5E", 6);
+  line(c, 190, 404, 222, 404, "#17233B", 7); line(c, 258, 462, 248, 408, "#17233B", 6);
+  line(c, 232, 402, 264, 402, "#17233B", 6);
+  poly(c, [[188,420],[240,420],[232,452],[196,452]], "#C98A4B", "#17233B", 3);
+  if (!R) { flower(c, 202, 416, "#FF6FAE"); flower(c, 218, 410, "#FF4D5E");
+    flower(c, 232, 417, "#B388FF"); }
+  ell(c, 430, 462, 42, 25, "#FF9F43", "#17233B", 3);
+  circ(c, 398, 438, 24, "#FFB25E", "#17233B", 3);
+  poly(c, [[380,424],[386,402],[400,420]], "#FF9F43", "#17233B", 3);
+  poly(c, [[404,418],[420,402],[422,426]], "#FF9F43", "#17233B", 3);
+  circ(c, 390, 438, 3.5, "#17233B"); circ(c, 407, 438, 3.5, "#17233B");
+  ell(c, 398, 448, 5, 3.5, "#FF6FAE");
+  c.beginPath(); c.arc(468, 448, 28, -0.4, 1.5);
+  c.strokeStyle = "#FF9F43"; c.lineWidth = 13; c.stroke();
+  c.beginPath(); c.arc(414, 452, 17, 0.15, Math.PI - 0.15);
+  c.strokeStyle = R ? "#1E88E5" : "#FF4D5E"; c.lineWidth = 8; c.stroke();
+  circ(c, 414, 470, 6, "#FFC928", "#17233B", 2);
+  line(c, 548, 452, 548, 350, "#17233B", 6);
+  const sA = R ? "#7C4DFF" : "#FF4D5E", sB = R ? "#FFC928" : "#FFFFFF";
+  for (let i = 0; i < 6; i++) { const x1 = 472 + i * 26;
+    poly(c, [[548,332],[x1,382],[x1+26,382]], i % 2 ? sB : sA, "#17233B", 2); }
+  ell(c, 548, 452, 48, 13, "#FFFFFF", "#17233B", 3);
+  line(c, 548, 452, 548, 488, "#17233B", 6); line(c, 520, 490, 576, 490, "#17233B", 6);
+  rr(c, 522, 428, 22, 18, 4); c.fillStyle = "#1E88E5"; c.fill();
+  c.strokeStyle = "#17233B"; c.stroke(); circ(c, 572, 438, 12, "#FFD93B", "#17233B", 3);
+  circ(c, 372, 96, 24, "#FF6FAE", "#17233B", 3);
+  poly(c, [[366,118],[378,118],[372,130]], "#FF6FAE", "#17233B", 2);
+  c.beginPath(); c.moveTo(372, 130); c.quadraticCurveTo(358, 160, 374, 188);
+  c.strokeStyle = "#17233B"; c.lineWidth = 2; c.stroke();
+  for (let i = 0; i < 9; i++)
+    flower(c, 24 + i * 24, 374 + (i % 2) * 8, ["#FF6FAE","#FFC928","#B388FF"][i % 3]);
+}
+/* ---- level 2: Lighthouse Beach Day ---- */
+function drawBeach(c, R) {
+  const sky = c.createLinearGradient(0, 0, 0, 300);
+  sky.addColorStop(0, "#55C7FF"); sky.addColorStop(1, "#E2FAFF");
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  sun(c, 584, 54); cloud(c, 255, 56, .78); cloud(c, 420, 108, .6);
+  function gull(x, y, s) { c.beginPath();
+    c.arc(x - 13 * s, y, 13 * s, Math.PI * 1.08, Math.PI * 1.92);
+    c.arc(x + 13 * s, y, 13 * s, Math.PI * 1.08, Math.PI * 1.92);
+    c.strokeStyle = "#315A7A"; c.lineWidth = 4 * s; c.stroke(); }
+  gull(330, 92, 1); gull(392, 66, .8); gull(486, 128, .85);
+  if (!R) gull(548, 78, 1.05);
+  c.fillStyle = "#19A7CE"; c.fillRect(0, 238, W, 150);
+  poly(c, [[500,238],[560,202],[632,238]], "#57B978");
+  c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 4; c.lineCap = "round";
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 7; i++) {
+    const x = 28 + i * 92 + (row % 2) * 34, y = 268 + row * 30;
+    c.beginPath(); c.arc(x, y, 22, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); }
+  c.fillStyle = "#FFE3A3"; c.beginPath(); c.moveTo(0, 382);
+  c.quadraticCurveTo(320, 348, 640, 390); c.lineTo(640, 520); c.lineTo(0, 520);
+  c.closePath(); c.fill();
+  [[80,492],[190,506],[330,492],[470,508],[590,492]].forEach(p =>
+    ell(c, p[0], p[1], 34, 7, "rgba(232,170,80,.45)"));
+  poly(c, [[58,368],[76,150],[116,150],[134,368]], "#FFFFFF", "#17233B", 4);
+  poly(c, [[65,300],[127,300],[131,342],[61,342]], "#FF4D5E");
+  poly(c, [[71,222],[121,222],[124,262],[68,262]], "#FF4D5E");
+  rr(c, 70, 112, 52, 42, 7); c.fillStyle = R ? "#8FA6BC" : "#FFE45C"; c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 4; c.stroke();
+  if (!R) { poly(c, [[122,122],[238,92],[238,150],[122,144]], "rgba(255,228,92,.42)");
+    circ(c, 96, 92, 34, "rgba(255,228,92,.32)"); }
+  circ(c, 96, 92, 17, R ? "#8FA6BC" : "#FFF176", "#17233B", 4);
+  poly(c, [[62,114],[96,78],[130,114]], "#17233B");
+  winBox(c, 84, 268, 24, 32, false);
+  c.fillStyle = "#1E88E5"; rr(c, 82, 322, 28, 46, 12); c.fill();
+  c.strokeStyle = "#17233B"; c.stroke();
+  line(c, 438, 286, 438, 132, "#6B4423", 6);
+  const sailA = R ? "#7C4DFF" : "#FF4D5E";
+  for (let i = 0; i < 4; i++) { const y1 = 142 + i * 31;
+    poly(c, [[446,y1],[446,y1+31],[506-i*13,y1+31]], i % 2 ? "#FFFFFF" : sailA, "#17233B", 2); }
+  poly(c, [[430,154],[430,262],[376,262]], "#FFC928", "#17233B", 3);
+  poly(c, [[366,286],[522,286],[492,322],[392,322]], "#8D5A3B", "#17233B", 4);
+  c.fillStyle = "#FF4D5E"; c.fillRect(380, 286, 128, 12);
+  poly(c, [[238,322],[348,322],[326,350],[258,350]], "#20B997", "#17233B", 3);
+  line(c, 292, 322, 292, 282, "#6B4423", 5);
+  poly(c, [[292,282],[326,314],[292,314]], "#FFFFFF", "#17233B", 2);
+  c.beginPath(); c.moveTo(610, 410); c.quadraticCurveTo(592, 318, 566, 262);
+  c.strokeStyle = "#8D5A3B"; c.lineWidth = 15; c.stroke();
+  for (let i = 0; i < 6; i++) { const a = Math.PI * (0.08 + i * 0.17);
+    c.beginPath(); c.moveTo(566, 262);
+    c.quadraticCurveTo(566 + Math.cos(a) * 58, 262 - Math.sin(a) * 54,
+      566 + Math.cos(a) * 92, 262 - Math.sin(a) * 34 + 24);
+    c.strokeStyle = "#20A65A"; c.lineWidth = 9; c.stroke(); }
+  circ(c, 556, 276, 12, "#7A4A21", "#17233B", 2);
+  circ(c, 578, 278, 12, "#7A4A21", "#17233B", 2);
+  rr(c, 58, 398, 142, 76, 14); c.fillStyle = "#FFFFFF"; c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 4; c.stroke();
+  rr(c, 58, 398, 142, 28, 12); c.fillStyle = "#FF6FAE"; c.fill();
+  winBox(c, 76, 434, 48, 30, false);
+  circ(c, 88, 482, 17, "#17233B"); circ(c, 88, 482, 7, "#DDE7F3");
+  circ(c, 168, 482, 17, "#17233B"); circ(c, 168, 482, 7, "#DDE7F3");
+  poly(c, [[116,430],[140,430],[128,464]], "#E8A94F", "#17233B", 3);
+  circ(c, 128, 402, 20, R ? "#5EC8FF" : "#FF6FAE", "#17233B", 3);
+  circ(c, 128, 386, 6, "#FF4D5E", "#17233B", 2);
+  line(c, 238, 466, 238, 350, "#6B4423", 6);
+  const umbA = R ? "#20B997" : "#FF4D5E";
+  for (let i = 0; i < 6; i++) { const x1 = 158 + i * 27;
+    poly(c, [[238,326],[x1,382],[x1+27,382]], i % 2 ? "#FFFFFF" : umbA, "#17233B", 2); }
+  poly(c, [[252,466],[332,466],[318,486],[240,486]], "#1E88E5", "#17233B", 3);
+  poly(c, [[252,466],[282,424],[306,434],[282,466]], "#5EC8FF", "#17233B", 3);
+  line(c, 258, 486, 250, 504, "#17233B", 5); line(c, 318, 486, 330, 504, "#17233B", 5);
+  circ(c, 356, 430, 34, "#FFFFFF", "#17233B", 4);
+  const ring = R ? "#7C4DFF" : "#FF4D5E";
+  [[356,402],[356,458],[328,430],[384,430]].forEach(p => circ(c, p[0], p[1], 13, ring));
+  circ(c, 356, 430, 17, "#FFE3A3", "#17233B", 3);
+  ell(c, 522, 468, 38, 24, "#FF6B4A", "#17233B", 3);
+  const claw = R ? 13 : 22;
+  circ(c, 478, 446, claw, "#FF4D5E", "#17233B", 3);
+  circ(c, 566, 446, claw, "#FF4D5E", "#17233B", 3);
+  line(c, 492, 478, 462, 496, "#D84315", 6); line(c, 552, 478, 582, 496, "#D84315", 6);
+  line(c, 500, 486, 478, 506, "#D84315", 6); line(c, 544, 486, 566, 506, "#D84315", 6);
+  line(c, 508, 448, 504, 428, "#17233B", 4); line(c, 536, 448, 540, 428, "#17233B", 4);
+  circ(c, 504, 424, 8, "#FFFFFF", "#17233B", 3);
+  circ(c, 540, 424, 8, "#FFFFFF", "#17233B", 3);
+  circ(c, 504, 424, 3.5, "#17233B"); circ(c, 540, 424, 3.5, "#17233B");
+  c.beginPath(); c.arc(522, 466, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+  c.strokeStyle = "#17233B"; c.lineWidth = 3; c.stroke();
+  ell(c, 438, 486, 20, 14, "#FFD1E8", "#C2187A", 3);
+  line(c, 438, 474, 438, 498, "#C2187A", 2);
+  c.fillStyle = "#FF9F43"; c.strokeStyle = "#B45F06"; c.lineWidth = 3; c.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5,
+      rad = i % 2 ? 11 : 25, x = 604 + Math.cos(a) * rad, y = 472 + Math.sin(a) * rad;
+    i ? c.lineTo(x, y) : c.moveTo(x, y); }
+  c.closePath(); c.fill(); c.stroke();
+}
+/* ---- level 3: Magic Forest Cottage ---- */
+function drawForest(c, R) {
+  const sky = c.createLinearGradient(0, 0, 0, 360);
+  sky.addColorStop(0, "#2B2A6B"); sky.addColorStop(.62, "#7C4DFF"); sky.addColorStop(1, "#FF9E64");
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  [[42,52],[96,96],[150,38],[214,78],[286,44],[356,88],[424,42],[486,104],[596,150],[52,158],[610,52]]
+    .forEach((p, i) => { c.fillStyle = i % 2 ? "#FFE082" : "#FFFFFF"; c.beginPath();
+      c.moveTo(p[0], p[1] - 8); c.lineTo(p[0] + 3, p[1] - 2); c.lineTo(p[0] + 9, p[1]);
+      c.lineTo(p[0] + 3, p[1] + 3); c.lineTo(p[0], p[1] + 9); c.lineTo(p[0] - 3, p[1] + 3);
+      c.lineTo(p[0] - 9, p[1]); c.lineTo(p[0] - 3, p[1] - 2); c.closePath(); c.fill(); });
+  circ(c, 548, 78, 36, "#FFF3B0", "#E8C547", 4);
+  if (!R) { circ(c, 536, 66, 7, "#F2D675"); circ(c, 560, 90, 6, "#F2D675"); }
+  else circ(c, 570, 66, 31, "#3B3480");
+  poly(c, [[0,330],[130,225],[260,330]], "#315B63");
+  poly(c, [[360,330],[505,218],[640,330]], "#284E5A");
+  function pine(x, y, s, color) { c.fillStyle = "#5D3A1A"; c.fillRect(x - 7 * s, y, 14 * s, 42 * s);
+    poly(c, [[x-46*s,y+8*s],[x,y-72*s],[x+46*s,y+8*s]], color, "#123524", 3);
+    poly(c, [[x-38*s,y-34*s],[x,y-104*s],[x+38*s,y-34*s]], color, "#123524", 3);
+    poly(c, [[x-28*s,y-72*s],[x,y-132*s],[x+28*s,y-72*s]], color, "#123524", 3); }
+  pine(52, 356, 1.05, "#1E7A4D"); pine(126, 382, .82, "#24965F");
+  pine(566, 368, 1, "#1E7A4D"); pine(616, 398, .78, "#24965F"); pine(468, 342, .68, "#176B43");
+  c.fillStyle = "#2E7D4F"; c.fillRect(0, 356, W, 164);
+  ell(c, 320, 520, 390, 92, "#35965F");
+  [[320,500,58,17],[312,468,46,14],[326,440,38,12],[316,416,30,10],[324,394,24,9]]
+    .forEach(p => ell(c, p[0], p[1], p[2], p[3], "#C9C2B4", "#7A7264", 2));
+  rr(c, 238, 258, 164, 138, 18); c.fillStyle = "#FFF0D2"; c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 4; c.stroke();
+  c.beginPath(); c.arc(320, 262, 126, Math.PI, 0); c.closePath();
+  c.fillStyle = "#FF4D5E"; c.fill(); c.strokeStyle = "#17233B"; c.lineWidth = 5; c.stroke();
+  [[258,208,20],[326,178,25],[386,218,17],[292,238,13],[360,244,12]]
+    .forEach(p => circ(c, p[0], p[1], p[2], "#FFF8E8"));
+  if (!R) circ(c, 320, 246, 48, "rgba(255,228,92,.25)");
+  circ(c, 320, 246, 34, R ? "#5A6B86" : "#FFE45C", "#17233B", 5);
+  line(c, 320, 212, 320, 280, "#17233B", 3); line(c, 286, 246, 354, 246, "#17233B", 3);
+  winBox(c, 258, 306, 38, 38, true); winBox(c, 346, 306, 38, 38, false);
+  c.fillStyle = "#7A4A21"; rr(c, 300, 318, 42, 78, 18); c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 3; c.stroke(); circ(c, 333, 360, 4.5, "#FFC928");
+  c.fillStyle = "#A66A35"; c.strokeStyle = "#5D3A1A"; c.lineWidth = 2;
+  for (let x = 150; x <= 228; x += 26) { rr(c, x, 360, 15, 58, 6); c.fill(); c.stroke(); }
+  for (let x = 412; x <= 490; x += 26) { rr(c, x, 360, 15, 58, 6); c.fill(); c.stroke(); }
+  c.fillRect(146, 380, 96, 9); c.fillRect(408, 380, 96, 9);
+  line(c, 58, 220, 158, 202, "#5D3A1A", 11);
+  ell(c, 104, 178, 34, 42, "#9C6642", "#17233B", 3);
+  ell(c, 104, 192, 21, 27, "#F2D7B6");
+  poly(c, [[78,146],[88,124],[98,144]], "#9C6642", "#17233B", 3);
+  poly(c, [[112,144],[124,124],[132,148]], "#9C6642", "#17233B", 3);
+  circ(c, 90, 166, 13, "#FFF8E8", "#17233B", 2);
+  circ(c, 118, 166, 13, "#FFF8E8", "#17233B", 2);
+  if (!R) { circ(c, 90, 166, 5.5, "#17233B"); circ(c, 118, 166, 5.5, "#17233B"); }
+  else { [90, 118].forEach(x => { c.beginPath();
+    c.arc(x, 164, 8, 0.1 * Math.PI, 0.9 * Math.PI);
+    c.strokeStyle = "#17233B"; c.lineWidth = 4; c.stroke(); }); }
+  poly(c, [[97,180],[111,180],[104,192]], "#FF9F43", "#17233B", 2);
+  ell(c, 70, 188, 12, 27, "#7A4A21", "#17233B", 2);
+  ell(c, 138, 188, 12, 27, "#7A4A21", "#17233B", 2);
+  line(c, 430, 248, 430, 272, "#17233B", 4);
+  circ(c, 430, 300, 34, R ? "rgba(94,200,255,.22)" : "rgba(255,201,40,.28)");
+  rr(c, 406, 272, 48, 56, 14); c.fillStyle = R ? "#5EC8FF" : "#FFC928"; c.fill();
+  c.strokeStyle = "#17233B"; c.lineWidth = 4; c.stroke();
+  line(c, 418, 272, 418, 328, "rgba(23,35,59,.45)", 3);
+  line(c, 442, 272, 442, 328, "rgba(23,35,59,.45)", 3);
+  c.fillStyle = "#17233B"; c.fillRect(414, 264, 32, 9); c.fillRect(414, 327, 32, 9);
+  ell(c, 222, 470, 104, 38, "#35B6D9", "#146C8A", 4);
+  ell(c, 190, 460, 34, 13, "#35C759", "#176B38", 3);
+  ell(c, 262, 482, 40, 15, "#2EAF5F", "#176B38", 3);
+  ell(c, 238, 462, 31, 12, "#43C96F", "#176B38", 3);
+  flower(c, 286, 462, "#FF9EC6");
+  if (!R) { ell(c, 238, 452, 19, 13, "#57D93D", "#176B38", 3);
+    circ(c, 228, 440, 7, "#57D93D", "#176B38", 2);
+    circ(c, 248, 440, 7, "#57D93D", "#176B38", 2);
+    circ(c, 228, 440, 3, "#17233B"); circ(c, 248, 440, 3, "#17233B");
+    c.beginPath(); c.arc(238, 452, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+    c.strokeStyle = "#176B38"; c.lineWidth = 3; c.stroke(); }
+  ell(c, 118, 452, 48, 40, "#FF8A1E", "#9A4A00", 4);
+  c.beginPath(); c.ellipse(118, 452, 28, 39, 0, 0, Math.PI * 2);
+  c.strokeStyle = "#D96C00"; c.lineWidth = 3; c.stroke();
+  c.beginPath(); c.ellipse(118, 452, 10, 39, 0, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = "#2E7D32"; rr(c, 110, 404, 16, 18, 5); c.fill();
+  if (!R) { poly(c, [[88,440],[106,440],[97,454]], "#5D2E00");
+    poly(c, [[132,440],[150,440],[141,454]], "#5D2E00");
+    c.beginPath(); c.arc(118, 462, 22, 0.12 * Math.PI, 0.88 * Math.PI);
+    c.strokeStyle = "#5D2E00"; c.lineWidth = 6; c.stroke(); }
+  else { circ(c, 97, 446, 7, "#5D2E00"); circ(c, 141, 446, 7, "#5D2E00");
+    circ(c, 119, 470, 10, "#5D2E00"); }
+  ell(c, 52, 478, 27, 23, "#FF9F43", "#9A4A00", 3);
+  ell(c, 474, 462, 39, 28, "#F4F0FF", "#8B84A8", 3);
+  circ(c, 440, 438, 25, "#FFFFFF", "#8B84A8", 3);
+  ell(c, 430, 398, 10, 30, "#FFFFFF", "#8B84A8", 3);
+  ell(c, 430, 402, 5, 20, "#FFB6D5");
+  if (!R) { ell(c, 456, 414, 10, 25, "#FFFFFF", "#8B84A8", 3);
+    ell(c, 456, 418, 5, 15, "#FFB6D5"); }
+  else { c.save(); c.translate(456, 420); c.rotate(1.05);
+    ell(c, 0, 0, 10, 26, "#FFFFFF", "#8B84A8", 3);
+    ell(c, 0, 2, 5, 16, "#FFB6D5"); c.restore(); }
+  circ(c, 432, 436, 3.5, "#17233B"); ell(c, 420, 446, 5, 3.5, "#FF6FAE");
+  circ(c, 508, 452, 14, "#FFFFFF", "#8B84A8", 2);
+  ell(c, 462, 490, 24, 9, "#FFFFFF", "#8B84A8", 2);
+  [[178,300],[214,262],[398,190],[516,286],[552,350],[86,318],[596,250]].forEach(p => {
+    circ(c, p[0], p[1], 12, "rgba(255,240,130,.28)"); circ(c, p[0], p[1], 4, "#FFF176"); });
+  [[356,462],[382,478],[160,502]].forEach(p => {
+    c.fillStyle = "#FFF3D6"; rr(c, p[0] - 6, p[1], 12, 22, 5); c.fill();
+    c.beginPath(); c.arc(p[0], p[1] + 2, 22, Math.PI, 0); c.closePath();
+    c.fillStyle = "#B388FF"; c.fill(); c.strokeStyle = "#5E35B1"; c.lineWidth = 3; c.stroke();
+    circ(c, p[0] - 8, p[1] - 8, 4, "#FFFFFF"); circ(c, p[0] + 8, p[1] - 5, 3, "#FFFFFF"); });
+}
+/* ---- markers and judging ---- */
+function drawScene(c, side) {
+  c.clearRect(0, 0, W, H);
+  const R = side === "right";
+  if (state.levelIndex === 0) drawTown(c, R);
+  else if (state.levelIndex === 1) drawBeach(c, R);
+  else drawForest(c, R);
+  const diffs = LEVELS[state.levelIndex].diffs, now = performance.now();
+  state.found.forEach(i => { const d = diffs[i];
+    circ(c, d.x, d.y, 31, null, "#FFFFFF", 10);
+    circ(c, d.x, d.y, 31, null, "#00C853", 5);
+    circ(c, d.x, d.y, 5, "#FF1744", "#FFFFFF", 2); });
+  if (state.hintIndex >= 0 && now < state.hintUntil) {
+    const d = diffs[state.hintIndex], r = 34 + Math.sin(now / 130) * 7;
+    circ(c, d.x, d.y, r, null, "#FFFFFF", 11);
+    circ(c, d.x, d.y, r, null, "#FFC928", 6); }
+  state.wrongMarks = state.wrongMarks.filter(m => now - m.at < 900);
+  state.wrongMarks.forEach(m => { if (m.side !== side) return;
+    circ(c, m.x, m.y, 24, "rgba(255,255,255,.72)", "#E53935", 4);
+    line(c, m.x - 13, m.y - 13, m.x + 13, m.y + 13, "#E53935", 7);
+    line(c, m.x + 13, m.y - 13, m.x - 13, m.y + 13, "#E53935", 7); });
+  state.floaters = state.floaters.filter(f => now - f.at < 1100);
+  state.floaters.forEach(f => { if (f.side !== side) return;
+    const t = (now - f.at) / 1100; c.save(); c.globalAlpha = 1 - t;
+    c.font = "900 25px Segoe UI, sans-serif"; c.textAlign = "center";
+    c.lineWidth = 5; c.strokeStyle = "#17233B";
+    c.strokeText(f.text, f.x, f.y - t * 42);
+    c.fillStyle = f.color; c.fillText(f.text, f.x, f.y - t * 42); c.restore(); });
+  if (state.crosshair.visible && state.crosshair.side === side && !state.paused) {
+    const p = state.crosshair;
+    circ(c, p.x, p.y, 24, null, "#FFFFFF", 8);
+    circ(c, p.x, p.y, 24, null, "#FF4D5E", 4);
+    line(c, p.x - 34, p.y, p.x - 10, p.y, "#FF4D5E", 4);
+    line(c, p.x + 10, p.y, p.x + 34, p.y, "#FF4D5E", 4);
+    line(c, p.x, p.y - 34, p.x, p.y - 10, "#FF4D5E", 4);
+    line(c, p.x, p.y + 10, p.x, p.y + 34, "#FF4D5E", 4);
+    circ(c, p.x, p.y, 4, "#FF4D5E"); }
+  if (state.paused) { c.fillStyle = "rgba(16,35,63,.72)"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#FFFFFF"; c.font = "900 52px Segoe UI, sans-serif"; c.textAlign = "center";
+    c.fillText("Paused", W / 2, H / 2 - 8);
+    c.font = "800 22px Segoe UI, sans-serif"; c.fillStyle = "#FFC928";
+    c.fillText("Press P / Space or Resume to continue", W / 2, H / 2 + 38); }
+}
+function drawAll() { drawScene(lctx, "left"); drawScene(rctx, "right"); }
+setInterval(() => { if (!state) return; const now = performance.now();
+  if ((state.hintIndex >= 0 && now < state.hintUntil) ||
+      state.wrongMarks.length || state.floaters.length) drawAll(); }, 50);
+function judge(side, x, y) {
+  if (state.paused || state.finished || state.failed || state.levelDone) return;
+  const diffs = LEVELS[state.levelIndex].diffs;
+  let hit = -1, best = Infinity;
+  diffs.forEach((d, i) => { const dist = Math.hypot(x - d.x, y - d.y);
+    if (dist <= HIT_R && dist < best) { best = dist; hit = i; } });
+  if (hit >= 0 && state.found.has(hit)) {
+    setFeedback("Already found that one — " + (7 - state.found.size) + " to go!");
+    beep(520, .12); drawAll(); return; }
+  state.clicks += 1;
+  if (hit >= 0) {
+    state.found.add(hit); state.correct += 1; state.combo += 1;
+    const gain = 100 + Math.min(50, Math.max(0, (state.combo - 1) * 10));
+    state.score += gain;
+    state.floaters.push({ side, x: diffs[hit].x, y: diffs[hit].y - 38,
+      text: "+" + gain, color: "#00E676", at: performance.now() });
+    beep(880, .16); setTimeout(() => beep(1174, .18), 90);
+    const remain = 7 - state.found.size;
+    if (remain > 0) setFeedback("Nice! Found the " + diffs[hit].label + " — " + remain + " left!");
+    updateUI(); drawAll();
+    if (remain === 0) completeLevel();
+  } else {
+    state.errors += 1; state.levelErrors += 1; state.combo = 0;
+    state.score = Math.max(0, state.score - 25);
+    state.timeLeft = Math.max(0, state.timeLeft - 5);
+    state.wrongMarks.push({ side, x, y, at: performance.now() });
+    state.floaters.push({ side, x, y: y - 30, text: "-5s",
+      color: "#FF5252", at: performance.now() });
+    beep(190, .22, "sawtooth");
+    setFeedback("No difference there: -25 points, -5 seconds. " +
+      (7 - state.found.size) + " left.");
+    updateUI(); drawAll();
+    if (state.timeLeft <= 0) failLevel();
+  }
+}
+const starText = n => "★★★☆☆☆".slice(3 - n, 6 - n);
+function completeLevel() {
+  state.levelDone = true; updateUI(); drawAll();
+  beep(784, .2, "triangle");
+  setTimeout(() => beep(988, .2, "triangle"), 140);
+  setTimeout(() => beep(1319, .32, "triangle"), 280);
+  const stars = state.levelErrors <= 1 && state.levelHints <= 1 && state.timeLeft >= 35 ? 3
+    : (state.levelErrors <= 4 && state.levelHints <= 2 ? 2 : 1);
+  if (state.levelIndex === 2) {
+    state.finished = true;
+    const total = accuracy() >= 85 && state.errors <= 5 ? 3 : (accuracy() >= 65 ? 2 : 1);
+    showOverlay("🏆", "You win!", starText(total),
+      "All 21 differences found!<br>Score <b>" + state.score + "</b> · Time <b>" +
+      fmt(state.totalElapsed) + "</b><br>Mistakes <b>" + state.errors +
+      "</b> · Accuracy <b>" + accuracy() + "%</b>",
+      [{ text: "Play again", action: () => startGameAt(0) }]);
+    setFeedback("You win! All 21 differences found!");
+  } else {
+    showOverlay("🎉", "Level " + (state.levelIndex + 1) + " complete!", starText(stars),
+      "All 7 differences in " + LEVELS[state.levelIndex].name + " found!<br>Time <b>" +
+      fmt(state.levelElapsed) + "</b> · Mistakes <b>" + state.levelErrors +
+      "</b> · Hints <b>" + state.levelHints + "</b><br>Level score <b>" +
+      (state.score - state.levelStartScore) + "</b> · Total <b>" + state.score + "</b>",
+      [{ text: "Next level", action: nextLevel },
+       { text: "Replay level", action: () => resetLevel(true) }]);
+    setFeedback("Level complete! Press Next level to keep going.");
+  }
+  updateUI();
+}
+function failLevel() {
+  if (state.failed || state.finished) return;
+  state.failed = true; updateUI(); drawAll(); beep(220, .45, "sawtooth");
+  showOverlay("⏰", "Time up!", "☆☆☆",
+    LEVELS[state.levelIndex].name + ": found <b>" + state.found.size +
+    "/7</b>, <b>" + (7 - state.found.size) + "</b> left.<br>Score <b>" + state.score +
+    "</b> · Mistakes <b>" + state.levelErrors + "</b> · Accuracy <b>" + accuracy() + "%</b>",
+    [{ text: "Retry level", action: () => resetLevel(true) },
+     { text: "Restart all", action: () => startGameAt(0) }]);
+  setFeedback("Time up! " + (7 - state.found.size) + " differences were still hiding.");
+}
+function useHint() {
+  if (state.paused || state.finished || state.failed || state.levelDone) return;
+  if (state.hintsLeft <= 0) { setFeedback("No hints left this level — trust your eyes!"); return; }
+  const remain = LEVELS[state.levelIndex].diffs.map((d, i) => i)
+    .filter(i => !state.found.has(i));
+  if (!remain.length) return;
+  state.hintIndex = remain[Math.floor(Math.random() * remain.length)];
+  state.hintUntil = performance.now() + 1600;
+  state.hintsLeft -= 1; state.levelHints += 1; state.combo = 0;
+  state.score = Math.max(0, state.score - 40);
+  beep(1046, .18, "triangle");
+  setFeedback("Hint: watch for the yellow ring! (-40 points)");
+  updateUI(); drawAll();
+}
+function togglePause() {
+  if (state.finished || state.failed || state.levelDone) return;
+  state.paused = !state.paused;
+  setFeedback(state.paused ? "Paused — the clock is stopped."
+    : "Back to it — " + (7 - state.found.size) + " differences left!");
+  updateUI(); drawAll();
+}
+function showOverlay(badge, title, stars, html, actions) {
+  $("modalBadge").textContent = badge; $("modalTitle").textContent = title;
+  $("modalStars").textContent = stars; $("modalText").innerHTML = html;
+  $("modalActions").innerHTML = "";
+  actions.forEach(a => { const b = document.createElement("button");
+    b.type = "button"; b.textContent = a.text;
+    b.addEventListener("click", a.action); $("modalActions").appendChild(b); });
+  $("overlay").classList.add("show");
+  const first = $("modalActions").querySelector("button"); if (first) first.focus();
+}
+function hideOverlay() { $("overlay").classList.remove("show"); }
+[[leftCanvas, "left"], [rightCanvas, "right"]].forEach(([canvas, side]) => {
+  canvas.addEventListener("click", e => { const r = canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+    state.crosshair = { side, x, y, visible: false }; judge(side, x, y); });
+  canvas.addEventListener("focus", () => {
+    state.crosshair.side = side; state.crosshair.visible = true; drawAll(); });
+});
+$("hintBtn").addEventListener("click", useHint);
+$("pauseBtn").addEventListener("click", togglePause);
+$("restartBtn").addEventListener("click", () => resetLevel(true));
+$("nextBtn").addEventListener("click", () => { if (state.levelDone) nextLevel(); });
+$("soundBtn").addEventListener("click", () => {
+  state.sound = !state.sound; updateUI(); if (state.sound) beep(880, .12); });
+document.addEventListener("keydown", e => {
+  const key = e.key.toLowerCase();
+  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) e.preventDefault();
+  if (key === "h") useHint();
+  else if (key === "m") { state.sound = !state.sound; updateUI();
+    setFeedback("Sound " + (state.sound ? "on" : "off") + "."); }
+  else if (key === "r") resetLevel(true);
+  else if (key === "p" || key === " ") togglePause();
+  else if (key === "n") { if (state.levelDone && state.levelIndex < 2) nextLevel(); }
+  else if (key === "1" || key === "2" || key === "3") startGameAt(Number(key) - 1);
+  else if (key.startsWith("arrow")) {
+    const step = e.shiftKey ? 28 : 14; state.crosshair.visible = true;
+    if (key === "arrowleft") state.crosshair.x -= step;
+    if (key === "arrowright") state.crosshair.x += step;
+    if (key === "arrowup") state.crosshair.y -= step;
+    if (key === "arrowdown") state.crosshair.y += step;
+    state.crosshair.x = Math.max(0, Math.min(W, state.crosshair.x));
+    state.crosshair.y = Math.max(0, Math.min(H, state.crosshair.y));
+    drawAll();
+  } else if (key === "enter" && state.crosshair.visible &&
+      (document.activeElement === leftCanvas || document.activeElement === rightCanvas)) {
+    judge(state.crosshair.side, state.crosshair.x, state.crosshair.y);
+  }
+});
+function applyShotMode() {
+  const shot = new URLSearchParams(location.search).get("shot") || "";
+  if (shot === "play") {
+    state.found = new Set([0, 2, 5]); state.timeLeft = 83; state.levelElapsed = 37;
+    state.totalElapsed = 37; state.score = 360; state.errors = 1; state.levelErrors = 1;
+    state.hintsLeft = 2; state.levelHints = 1; state.combo = 2;
+    state.clicks = 4; state.correct = 3;
+    setFeedback("Nice! 3 found, 4 left — keep going!");
+  } else if (shot === "level2" || shot === "level3") {
+    state.levelIndex = shot === "level2" ? 1 : 2;
+    state.found = new Set([0, 3]); state.timeLeft = 96; state.levelElapsed = 24;
+    state.totalElapsed = 24; state.score = 220; state.combo = 2;
+    state.clicks = 2; state.correct = 2;
+    setFeedback("2 found, 5 left — keep going!");
+  } else if (shot === "win") {
+    state.levelIndex = 2; state.found = new Set([0,1,2,3,4,5,6]);
+    state.timeLeft = 48; state.totalElapsed = 214; state.score = 2380;
+    state.errors = 3; state.clicks = 24; state.correct = 21;
+    state.levelDone = true; state.finished = true;
+    setFeedback("You win! All 21 differences found!");
+    updateUI(); drawAll();
+    showOverlay("🏆", "You win!", "★★★",
+      "All 21 differences found!<br>Score <b>2380</b> · Time <b>03:34</b>" +
+      "<br>Mistakes <b>3</b> · Accuracy <b>88%</b>",
+      [{ text: "Play again", action: () => startGameAt(0) }]);
+    return;
+  } else if (shot === "fail") {
+    state.found = new Set([1, 4, 6]); state.timeLeft = 0; state.score = 215;
+    state.errors = 4; state.levelErrors = 4; state.hintsLeft = 1; state.levelHints = 2;
+    state.clicks = 7; state.correct = 3; state.failed = true;
+    setFeedback("Time up! 4 differences were still hiding.");
+    updateUI(); drawAll();
+    showOverlay("⏰", "Time up!", "☆☆☆",
+      "Rainbow Town Corner: found <b>3/7</b>, <b>4</b> left.<br>Score <b>215</b>" +
+      " · Mistakes <b>4</b> · Accuracy <b>43%</b>",
+      [{ text: "Retry level", action: () => resetLevel(true) },
+       { text: "Restart all", action: () => startGameAt(0) }]);
+    return;
+  }
+  updateUI(); drawAll();
+}
+state = newState();
+applyShotMode();
+startTimer();
+</script>
+</body>
+</html>
