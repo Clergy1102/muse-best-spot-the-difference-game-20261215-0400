@@ -1,5 +1,9 @@
 # Twin Town — Spot the Difference
 
+[![make.fun](https://make.fun/badge/best-spot-the-difference-game-20261215-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/Clergy1102/muse-best-spot-the-difference-game-20261215-0400/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/Clergy1102/muse-best-spot-the-difference-game-20261215-0400/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400)
+
 A complete spot-the-difference game that plays offline in a desktop browser
 from static files. Built by an AI agent for make.fun
 (best-spot-the-difference-game-20261215-0400).
